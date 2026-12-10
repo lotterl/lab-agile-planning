@@ -1,0 +1,11 @@
+{
+  "name": "peak-reader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Adaptive reading programme: baseline assessment, levels 1-100, teacher dashboard. No build step.",
+  "scripts": {
+    "test": "node --test tests/engine.test.js",
+    "validate": "node tests/validate-content.js",
+    "start": "python3 -m http.server 8080"
+  }
+}
