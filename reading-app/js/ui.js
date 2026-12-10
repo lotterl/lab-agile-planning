@@ -68,6 +68,15 @@
   RP.stars = (n, big) => h('span.stars' + (big ? '.bigstars' : ''), { role: 'img', 'aria-label': RP.t('{n} of 3 stars', { n: n }) },
     [1, 2, 3].map((i) => h('span' + (i > n ? '.off' : ''), { html: RP.icons.star, style: 'display:inline-flex;--i:' + i })));
 
+  // In-page yes/no dialog: browser confirm() is blocked when the app runs inside a frame.
+  RP.confirm = function (msg, onYes) {
+    const close = () => wrap.remove();
+    const yes = RP.h('button.btn.primary', { type: 'button', onclick: () => { close(); onYes(); } }, RP.t('Yes'));
+    const no = RP.h('button.btn', { type: 'button', onclick: close }, RP.t('Cancel'));
+    const wrap = RP.h('div.modal', { role: 'alertdialog', 'aria-modal': 'true', 'aria-label': msg, onkeydown: (e) => { if (e.key === 'Escape') close(); } },
+      RP.h('div.card.stack.pop', RP.h('p.sentence', msg), RP.h('div.row', yes, no)));
+    document.body.append(wrap); no.focus();
+  };
   RP.toast = function (msg) {
     const t = h('div.toast', { role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2600);
   };

@@ -44,7 +44,7 @@
 
     function frame(phase, pct, body, wide) {
       const pi = phases.indexOf(phase);
-      const exit = h('button.btn.small', { type: 'button', onclick: () => { if (confirm(t('Leave this level? Your answers so far will not be saved.'))) RP.go('#/home'); } }, RP.icon('back'), h('span.hide-s', t('Level map')));
+      const exit = h('button.btn.small', { type: 'button', onclick: () => RP.confirm(t('Leave this level? Your answers so far will not be saved.'), () => RP.go('#/home')) }, RP.icon('back'), h('span.hide-s', t('Level map')));
       RP.page(RP.top([h('span.pill', t('Level {n}', { n: S.level })), RP.textControls(l), exit], '#/home'), h('div.stack.stack-l',
         h('div.stack.stack-s', h('ol.steps', phases.map((s, i) => h('li' + (i < pi ? '.done' : i === pi ? '.now' : ''), t(PHASE[s][1])))), RP.bar(((pi + pct) / phases.length) * 100, t('Level progress'))), body), !wide);
     }

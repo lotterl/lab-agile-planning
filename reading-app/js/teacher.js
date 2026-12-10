@@ -104,7 +104,7 @@
             h('button.btn', { type: 'button', onclick: () => { l.retest = true; save(t('Re-test assigned. The learner will do a new check-in next.')); } }, t('Assign re-test'))),
           h('div.row', { style: 'align-items:flex-end' }, h('div.field.grow', h('label', { for: 'msg' }, t('Message shown on the learner’s home screen')), msg),
             h('button.btn', { type: 'button', onclick: () => { l.message = msg.value.trim(); save(t('Message saved')); } }, t('Send'))),
-          h('div', h('button.btn.ghost', { type: 'button', style: 'color:var(--warn)', onclick: () => { if (confirm(t('Delete {name} and all their progress from this device?', { name: l.name }))) { store.remove(l.id); RP.go('#/teacher'); } } }, t('Delete learner')))),
+          h('div', h('button.btn.ghost', { type: 'button', style: 'color:var(--warn)', onclick: () => RP.confirm(t('Delete {name} and all their progress from this device?', { name: l.name }), () => { store.remove(l.id); RP.go('#/teacher'); }) }, t('Delete learner')))),
         h('section.card.side.stack', h('h2', t('Private notes')), h('div.field', h('label', { for: 'note' }, t('Only visible here')), note),
           h('button.btn', { type: 'button', onclick: () => { l.note = note.value; save(t('Note saved')); } }, t('Save note'))))), false);
   }

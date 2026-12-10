@@ -65,6 +65,7 @@
     'read a short text at your normal speed': 'lees ʼn kort teks teen jou gewone spoed',
     'show what you understood': 'wys wat jy verstaan het',
     'If you do not know an answer, choose “I’m not sure”. Guessing can put you on a level that is too hard.': 'As jy nie ʼn antwoord ken nie, kies “Ek is nie seker nie”. As jy raai, kan jy op ʼn vlak beland wat te moeilik is.',
+    'Yes': 'Ja', 'Cancel': 'Kanselleer',
     'Begin': 'Begin',
     'Word {a} of {b}': 'Woord {a} van {b}',
     'Listen to the sentence': 'Luister na die sin',
