@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Inventions and how things work",
   passages: [
     {
-      id: "w06-a",
+      id: "w06-a", doodle: "gear",
       title: "The Clever Zip",
       genre: "info",
       paragraphs: [
@@ -143,7 +143,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w06-b",
+      id: "w06-b", doodle: "wrench",
       title: "Nine Attempts",
       genre: "story",
       paragraphs: [
@@ -285,7 +285,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w06-c",
+      id: "w06-c", doodle: "bulb",
       title: "Light from a Handle",
       genre: "info",
       paragraphs: [

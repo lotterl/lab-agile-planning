@@ -4,10 +4,12 @@ const fs = require('fs');
 const path = require('path');
 
 const RANGES = { 1: [40, 70], 2: [60, 100], 3: [90, 130], 4: [120, 160], 5: [150, 195], 6: [180, 235], 7: [220, 275], 8: [260, 320], 9: [300, 370], 10: [350, 430] };
+require(path.join(__dirname, '..', 'js', 'engine.js'));
+const DOODLES = globalThis.RP.engine.DOODLES;
 const TYPES = ['literal', 'inference', 'vocab', 'sequence', 'main', 'purpose'];
 
 function validateWorld(w, errs) {
-  const tag = 'world ' + w.world;
+  const tag = (w.lang || 'en') + ' world ' + w.world;
   if (!RANGES[w.world]) return errs.push(tag + ': world must be 1-10');
   if (!w.name || !w.topic) errs.push(tag + ': needs name and topic');
   if (!Array.isArray(w.passages) || w.passages.length !== 3) return errs.push(tag + ': needs exactly 3 passages');
@@ -18,6 +20,7 @@ function validateWorld(w, errs) {
     if (p.id !== want) errs.push(t + ': id should be ' + want);
     if (!p.title) errs.push(t + ': needs title');
     if (!['story', 'info'].includes(p.genre)) errs.push(t + ': genre must be story or info');
+    if (!DOODLES.includes(p.doodle)) errs.push(t + ': doodle must be one of ' + DOODLES.join(', '));
     if (!Array.isArray(p.paragraphs) || !p.paragraphs.length) return errs.push(t + ': needs paragraphs');
     const text = p.paragraphs.join(' ');
     const n = text.trim().split(/\s+/).length;
@@ -55,7 +58,7 @@ function validateWorld(w, errs) {
 
 function load(files) {
   const worlds = [];
-  global.RP = { addWorld: (w) => worlds.push(w) };
+  global.RP.addWorld = (w) => worlds.push(w);
   for (const f of files) { delete require.cache[path.resolve(f)]; require(path.resolve(f)); }
   return worlds;
 }
@@ -63,11 +66,11 @@ function load(files) {
 if (require.main === module) {
   const dir = path.join(__dirname, '..', 'content');
   const args = process.argv.slice(2);
-  const files = args.length ? args : fs.readdirSync(dir).filter((f) => /^world-\d+\.js$/.test(f)).map((f) => path.join(dir, f));
-  const worlds = load(files);
+  const list = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => /^world-\d+\.js$/.test(f)).map((f) => path.join(d, f)) : []);
+  const worlds = load(args.length ? args : list(dir).concat(list(path.join(dir, 'af'))));
   const errs = [];
   worlds.forEach((w) => validateWorld(w, errs));
-  if (!args.length) for (let i = 1; i <= 10; i++) if (!worlds.some((w) => w.world === i)) errs.push('world ' + i + ' is missing');
+  if (!args.length) for (const lang of ['en', 'af']) for (let i = 1; i <= 10; i++) if (!worlds.some((w) => (w.lang || 'en') === lang && w.world === i)) errs.push(lang + ' world ' + i + ' is missing');
   if (errs.length) { console.error(errs.join('\n')); console.error('\n' + errs.length + ' problem(s)'); process.exit(1); }
   console.log('OK: ' + worlds.length + ' world(s) valid');
 }

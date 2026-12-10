@@ -6,23 +6,49 @@ const path = require('path');
 const root = path.join(__dirname, '..');
 require(path.join(root, 'js/engine.js'));
 require(path.join(root, 'js/baseline-content.js'));
-fs.readdirSync(path.join(root, 'content')).forEach((f) => require(path.join(root, 'content', f)));
+require(path.join(root, 'js/baseline-content-af.js'));
+for (const dir of ['content', 'content/af']) fs.readdirSync(path.join(root, dir)).filter((f) => f.endsWith('.js')).forEach((f) => require(path.join(root, dir, f)));
 const { validateWorld } = require('./validate-content.js');
 const RP = globalThis.RP, E = RP.engine, DAY = 86400000, NOW = 1.8e12;
+const LANGS = ['en', 'af'];
+RP.setLang('en');
 const rng = () => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); };
 
-test('content: all 10 worlds are present and valid', () => {
-  assert.strictEqual(RP.worlds.filter(Boolean).length, 10);
-  const errs = []; RP.worlds.forEach((w) => validateWorld(w, errs));
-  assert.deepStrictEqual(errs, []);
-});
+for (const lang of LANGS) {
+  test(lang + ' content: all 10 worlds are present and valid', () => {
+    assert.strictEqual(RP.content[lang].filter(Boolean).length, 10);
+    const errs = []; RP.content[lang].forEach((w) => validateWorld(w, errs));
+    assert.deepStrictEqual(errs, []);
+  });
+  test(lang + ' content: baseline items are well formed and ordered by difficulty', () => {
+    const v = RP.baselines[lang].vocab;
+    assert.strictEqual(v.length, 30);
+    v.forEach((it, i) => { assert.ok(it.sentence.toLowerCase().includes(it.word), it.word); assert.strictEqual(new Set(it.options).size, 4); if (i) assert.ok(it.level > v[i - 1].level); });
+    assert.strictEqual(RP.baselines[lang].passages.length, 5);
+    RP.baselines[lang].passages.forEach((p, i) => { assert.strictEqual(p.band, i); assert.strictEqual(p.questions.length, 4); p.questions.forEach((q) => assert.strictEqual(new Set(q.options).size, 4)); });
+  });
+  test(lang + ' program: every level 1-100 builds a complete session', () => {
+    RP.setLang(lang);
+    for (let level = 1; level <= 100; level++) {
+      const l = E.newLearner('T', NOW, lang), s = E.buildSession(l, level, NOW, rng());
+      assert.ok(s, 'level ' + level);
+      assert.strictEqual(s.questions.length, 4);
+      s.questions.forEach((q) => assert.ok(q.options.includes(q.answer)));
+      s.vocab.forEach((v) => { assert.ok(v.options.includes(v.answer)); assert.strictEqual(new Set(v.options).size, 4); });
+      const check = level % 10 === 0;
+      assert.strictEqual(s.plan.kind, check ? 'checkpoint' : 'lesson');
+      assert.strictEqual(s.vocab.length, 10); // first read: 5 meaning + 5 use; world check: 10 mixed
+      assert.strictEqual(s.teach.length, check ? 0 : 5);
+      assert.ok(E.DOODLES.includes(s.passage.doodle));
+    }
+    RP.setLang('en');
+  });
+}
 
-test('content: baseline items are well formed and ordered by difficulty', () => {
-  const v = RP.baseline.vocab;
-  assert.strictEqual(v.length, 30);
-  v.forEach((it, i) => { assert.ok(it.sentence.toLowerCase().includes(it.word)); assert.strictEqual(new Set(it.options).size, 4); if (i) assert.ok(it.level > v[i - 1].level); });
-  assert.strictEqual(RP.baseline.passages.length, 5);
-  RP.baseline.passages.forEach((p, i) => { assert.strictEqual(p.band, i); assert.strictEqual(p.questions.length, 4); p.questions.forEach((q) => assert.strictEqual(new Set(q.options).size, 4)); });
+test('languages: switching language switches worlds, baseline and word index', () => {
+  RP.setLang('af'); const af = Object.keys(E.wordIndex()); assert.strictEqual(RP.baseline, RP.baselines.af); assert.strictEqual(RP.worlds[0].lang, 'af');
+  RP.setLang('en'); const en = Object.keys(E.wordIndex()); assert.strictEqual(RP.baseline, RP.baselines.en);
+  assert.notDeepStrictEqual(af, en); assert.strictEqual(RP.setLang('xx'), 'en');
 });
 
 function runVocab(knowsUpTo) {
@@ -59,19 +85,7 @@ test('baseline: placement is the median, capped near the weakest skill', () => {
   assert.strictEqual(E.place(1, 1, 1).level, 1); assert.strictEqual(E.place(100, 100, 100).level, 100);
 });
 
-test('program: every level 1-100 builds a complete session', () => {
-  for (let level = 1; level <= 100; level++) {
-    const l = E.newLearner('T', NOW), s = E.buildSession(l, level, NOW, rng());
-    assert.ok(s, 'level ' + level);
-    assert.strictEqual(s.questions.length, 4);
-    s.questions.forEach((q) => assert.ok(q.options.includes(q.answer)));
-    s.vocab.forEach((v) => { assert.ok(v.options.includes(v.answer)); assert.strictEqual(new Set(v.options).size, 4); });
-    const check = level % 10 === 0;
-    assert.strictEqual(s.plan.kind, check ? 'checkpoint' : 'lesson');
-    assert.strictEqual(s.vocab.length, 10); // first read: 5 meaning + 5 use; world check: 10 mixed
-    assert.strictEqual(s.teach.length, check ? 0 : 5);
-    assert.strictEqual(s.targetWpm, E.targetWpm(level));
-  }
+test('program: reading-rate goal rises from 52 to 200 words a minute', () => {
   assert.strictEqual(E.targetWpm(1), 52); assert.strictEqual(E.targetWpm(100), 200);
 });
 
@@ -141,10 +155,15 @@ test('spaced review: intervals grow when remembered and reset when forgotten', (
   assert.strictEqual(s.review.length, 1); assert.strictEqual(s.review[0].word, 'stir');
 });
 
-test('teacher: status flags and CSV export', () => {
+test('teacher: status flags, CSV export and the LMS summary record', () => {
   const demo = E.demoClass(NOW), by = (k) => demo.filter((l) => E.status(l, NOW).key === k).length;
   assert.strictEqual(demo.length, 8); assert.ok(demo.every((l) => l.demo));
   assert.strictEqual(by('baseline'), 1); assert.strictEqual(by('stuck'), 1); assert.strictEqual(by('inactive'), 1); assert.strictEqual(by('skip'), 1);
   const csv = E.toCsv(demo, NOW).split('\n');
-  assert.strictEqual(csv.length, 9); assert.ok(csv[0].startsWith('"Learner","Baseline level"'));
+  assert.strictEqual(csv.length, 9); assert.ok(csv[0].startsWith('"Learner","Class","Language","Baseline level"'));
+  const l = demo[1]; l.extId = 'lms-42'; l.classId = '5B';
+  const m = E.summary(l, NOW);
+  assert.strictEqual(m.learnerId, 'lms-42'); assert.strictEqual(m.classId, '5B'); assert.strictEqual(m.level, 49); assert.strictEqual(m.baselineLevel, 41);
+  assert.strictEqual(m.levelsGained, 8); assert.strictEqual(m.status, 'skip'); assert.strictEqual(m.statusText, 'Skip-ahead ready'); assert.strictEqual(m.band, 'Fluent');
+  assert.strictEqual(E.statusLabel(E.status(demo[3], NOW)), 'Stuck: 4 tries');
 });

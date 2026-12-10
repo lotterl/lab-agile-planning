@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Journeys and exploring",
   passages: [
     {
-      id: "w05-a",
+      id: "w05-a", doodle: "bus",
       title: "The Road to Gogo's House",
       genre: "story",
       paragraphs: [
@@ -143,7 +143,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w05-b",
+      id: "w05-b", doodle: "mountain",
       title: "Climbing Table Mountain",
       genre: "info",
       paragraphs: [
@@ -283,7 +283,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w05-c",
+      id: "w05-c", doodle: "boat",
       title: "Five Days at Sea",
       genre: "story",
       paragraphs: [

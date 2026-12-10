@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Science and space",
   passages: [
     {
-      id: "w09-a",
+      id: "w09-a", doodle: "star",
       title: "The Star That Blinked",
       genre: "story",
       paragraphs: [
@@ -148,7 +148,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w09-b",
+      id: "w09-b", doodle: "planet",
       title: "Living in Orbit",
       genre: "info",
       paragraphs: [
@@ -289,7 +289,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w09-c",
+      id: "w09-c", doodle: "rocket",
       title: "Robots or People on Mars?",
       genre: "info",
       paragraphs: [

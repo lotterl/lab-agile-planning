@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Weather and nature",
   passages: [
     {
-      id: "w04-a",
+      id: "w04-a", doodle: "cloud",
       title: "The Wind Changes",
       genre: "story",
       paragraphs: [
@@ -144,7 +144,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w04-b",
+      id: "w04-b", doodle: "bolt",
       title: "Thunder and Lightning",
       genre: "info",
       paragraphs: [
@@ -283,7 +283,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w04-c",
+      id: "w04-c", doodle: "shell",
       title: "Life in a Rock Pool",
       genre: "info",
       paragraphs: [

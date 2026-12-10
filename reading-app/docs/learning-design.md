@@ -26,6 +26,8 @@ Peak Reader works on **vocabulary, fluency and comprehension**, the three areas 
 | **Mastery before moving on** (Bloom, 1968). | A level is passed at 80% on words and 75% on understanding, counted on first attempts only. A failed level is repeated with the next set of questions, so the retry is new work on a now-familiar text. | `PASS_VOCAB`, `PASS_COMP`, `applyResult` |
 | **Motivation through competence and autonomy, not pressure** (Deci & Ryan). | Progress is shown against the learner's own baseline. Feedback names what was done well and the next step. There are no lives, countdowns, streak penalties or class rankings. Learners choose when to review words and whether to take a skip-ahead. | `summary`, home screen |
 | **Reduce barriers to the text itself.** | Adjustable text size and spacing, a clear typeface designed for reading (Lexend), short line length, high contrast, read-aloud for instructions and vocabulary, keyboard access. | `css/app.css`, `ui.js` |
+| **Pictures and motion must serve the text** (Mayer's multimedia principles: related visuals help, decoration next to the text distracts). | Doodles and world scenes set the topic before reading. Animation is used where it carries meaning: a new word builds letter by letter, word parts appear as separate chips, the evidence sentence is marked like a highlighter. Nothing moves beside the text during the timed read. | `art.js`, `session.js` |
+| **Learn to read in the home language.** | Two full tracks, English and Afrikaans. The Afrikaans texts, words and baseline were written in Afrikaans rather than translated, and word-part teaching uses Afrikaans word building (compounds, prefixes, suffixes). | `content/af/`, `baseline-content-af.js` |
 | **Assessment should inform teaching.** | The teacher sees growth from baseline, each skill separately, the focus skill, and flags for learners who are stuck or inactive, and can respond: change the level, re-test, send a message. | `status`, `stats`, `teacher.js` |
 
 ## Content rules
@@ -45,7 +47,8 @@ These settings are reasoned starting points and should be checked against real l
 2. **Words-per-minute goals.** The line from 52 to 200 words a minute follows the general shape of published reading-rate norms, but those norms are mostly for oral reading by first-language readers. Goals for silent reading by additional-language learners should be set from the school's own results.
 3. **Pass marks.** With four comprehension questions, 75% means three of four. More questions per read would make the decision more reliable.
 4. **Placement accuracy.** The starting level should be compared with teacher judgement and a recognised benchmark assessment for a sample of learners.
-5. **Language of the learners.** Definitions and instructions are in English only. For learners at the lowest levels, definitions in the home language would likely help and are worth testing.
+5. **Two languages, one scale.** Level 40 in Afrikaans and Level 40 in English were set by the same judgement rules but have not been compared. The same words-per-minute goals are used for both languages; Afrikaans has longer compound words, so its goals may need to be lower.
+6. **Learners in a home-language track that is not their home language.** Many learners take English Home Language as an additional language. Definitions in their own language would likely help at the lowest levels and are worth testing.
 
 ## Sources
 
@@ -56,6 +59,7 @@ These settings are reasoned starting points and should be checked against real l
 - Gough, P. & Tunmer, W. (1986). Decoding, reading, and reading disability. *Remedial and Special Education*, 7(1).
 - Hattie, J. & Timperley, H. (2007). The power of feedback. *Review of Educational Research*, 77(1).
 - LaBerge, D. & Samuels, S. J. (1974). Toward a theory of automatic information processing in reading. *Cognitive Psychology*, 6(2).
+- Mayer, R. (2009). *Multimedia Learning* (2nd ed.).
 - Nation, I. S. P. (2013). *Learning Vocabulary in Another Language* (2nd ed.).
 - National Reading Panel (2000). *Teaching Children to Read*.
 - Roediger, H. & Karpicke, J. (2006). Test-enhanced learning. *Psychological Science*, 17(3).

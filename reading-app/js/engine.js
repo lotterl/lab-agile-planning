@@ -3,8 +3,13 @@
 (function (root) {
   'use strict';
   const RP = (root.RP = root.RP || {});
-  RP.worlds = RP.worlds || [];
-  RP.addWorld = function (w) { RP.worlds[w.world - 1] = w; };
+  // Content is registered per language; RP.worlds always points at the active language's worlds.
+  RP.content = RP.content || { en: [], af: [] };
+  RP.baselines = RP.baselines || {};
+  RP.lang = RP.lang || 'en';
+  RP.worlds = RP.content[RP.lang];
+  RP.addWorld = function (w) { const l = w.lang || 'en'; (RP.content[l] = RP.content[l] || [])[w.world - 1] = w; };
+  RP.setLang = function (l) { RP.lang = RP.content[l] ? l : 'en'; RP.worlds = RP.content[RP.lang]; RP.baseline = RP.baselines[RP.lang]; return RP.lang; };
 
   const E = (RP.engine = {});
   const DAY = 86400000;
@@ -15,6 +20,7 @@
   E.SRS_DAYS = [0, 0, 1, 3, 7, 14]; // Leitner box -> days until next review (box 1 = next session)
   E.MASTERED_BOX = 4;
   E.BANDS = ['Foundation', 'Developing', 'Fluent', 'Advanced', 'Expert'];
+  E.DOODLES = ['sun', 'house', 'pot', 'drop', 'tree', 'bird', 'frog', 'paw', 'fish', 'ball', 'book', 'basket', 'heart', 'cloud', 'bolt', 'wave', 'shell', 'bus', 'mountain', 'boat', 'compass', 'gear', 'bulb', 'wrench', 'bike', 'crown', 'bone', 'star', 'rocket', 'planet', 'scale', 'chat'];
 
   E.clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   E.worldOf = (level) => Math.ceil(level / 10);
@@ -34,8 +40,8 @@
   };
 
   /* ---------- Learner record ---------- */
-  E.newLearner = function (name, now) {
-    return { id: 'l' + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: name, created: now, lastActive: now,
+  E.newLearner = function (name, now, lang) {
+    return { lang: lang || 'en', id: 'l' + now.toString(36) + Math.floor(Math.random() * 1e6).toString(36), name: name, created: now, lastActive: now,
       placement: null, level: 0, reads: {}, attempts: {}, words: {}, history: [], streak3: 0, skipReady: false,
       retest: false, completed: false, note: '', prefs: { size: 'm', spacing: false } };
   };
@@ -114,10 +120,10 @@
     return { world: world, slot: slot, kind: slot === 10 ? 'checkpoint' : 'lesson', passageIndex: (slot - 1) % 3 };
   };
   E.wordIndex = function () {
-    if (E._wi && E._wiN === RP.worlds.length) return E._wi;
+    if (E._wi && E._wiL === RP.lang && E._wiN === RP.worlds.length) return E._wi;
     const idx = {}; // a word taught again in a later world keeps one record: the second meeting is simply another exposure
     RP.worlds.forEach((w) => w && w.passages.forEach((p) => p.words.forEach((wd) => { if (!idx[wd.word]) idx[wd.word] = { w: wd, passage: p, world: w }; })));
-    E._wi = idx; E._wiN = RP.worlds.length; return idx;
+    E._wi = idx; E._wiL = RP.lang; E._wiN = RP.worlds.length; return idx;
   };
   E.dueWords = function (learner, now, exclude, max) {
     const idx = E.wordIndex();
@@ -225,20 +231,30 @@
       change: base ? learner.level - base.level : 0
     };
   };
+  // Returns a key (and a number where relevant); the screens turn it into words in the right language.
   E.status = function (learner, now) {
-    if (!learner.placement) return { key: 'baseline', label: 'Baseline not done', alert: true };
-    if (learner.retest) return { key: 'retest', label: 'Re-test assigned', alert: false };
-    if ((learner.attempts[learner.level] || 0) >= 3) return { key: 'stuck', label: 'Stuck · ' + learner.attempts[learner.level] + ' tries', alert: true };
-    if (now - learner.lastActive > 5 * DAY) return { key: 'inactive', label: 'Inactive ' + Math.floor((now - learner.lastActive) / DAY) + ' days', alert: true };
-    if (learner.completed) return { key: 'done', label: 'Program complete', alert: false };
-    if (learner.skipReady) return { key: 'skip', label: 'Skip-ahead ready', alert: false };
-    return { key: 'ok', label: 'On track', alert: false };
+    if (!learner.placement) return { key: 'baseline', alert: true };
+    if (learner.retest) return { key: 'retest', alert: false };
+    if ((learner.attempts[learner.level] || 0) >= 3) return { key: 'stuck', n: learner.attempts[learner.level], alert: true };
+    if (now - learner.lastActive > 5 * DAY) return { key: 'inactive', n: Math.floor((now - learner.lastActive) / DAY), alert: true };
+    if (learner.completed) return { key: 'done', alert: false };
+    if (learner.skipReady) return { key: 'skip', alert: false };
+    return { key: 'ok', alert: false };
+  };
+  E.STATUS_TEXT = { baseline: 'Baseline not done', retest: 'Re-test assigned', stuck: 'Stuck: {n} tries', inactive: 'Inactive {n} days', done: 'Programme complete', skip: 'Skip-ahead ready', ok: 'On track' };
+  E.statusLabel = (st) => E.STATUS_TEXT[st.key].replace('{n}', st.n);
+  // One flat record per learner: what the LMS and the CSV export both use.
+  E.summary = function (l, now) {
+    const s = E.stats(l, now), st = E.status(l, now);
+    return { learnerId: l.extId || l.id, name: l.name, classId: l.classId || null, language: l.lang || 'en', baselineLevel: l.placement ? l.placement.level : null,
+      level: l.level || null, world: l.level ? E.worldOf(l.level) : null, band: l.level ? E.bandOf(l.level) : null, levelsGained: l.placement ? s.change : null,
+      wordsPerMinute: s.wpm, comprehensionPct: s.compPct, wordsMastered: s.wordsMastered, wordsMet: s.wordsMet, focusSkill: l.placement ? l.placement.focus : null,
+      status: st.key, statusText: E.statusLabel(st), needsAttention: st.alert, completed: !!l.completed, lastActive: new Date(l.lastActive).toISOString() };
   };
   E.toCsv = function (learners, now) {
-    const rows = [['Learner', 'Baseline level', 'Current level', 'Change', 'Band', 'WPM', 'Comprehension %', 'Words mastered', 'Last active', 'Status']];
-    learners.forEach((l) => { const s = E.stats(l, now);
-      rows.push([l.name, l.placement ? l.placement.level : '', l.level || '', l.placement ? s.change : '', l.level ? E.bandOf(l.level) : '',
-        s.wpm || '', s.compPct || '', s.wordsMastered, new Date(l.lastActive).toISOString().slice(0, 10), E.status(l, now).label]); });
+    const rows = [['Learner', 'Class', 'Language', 'Baseline level', 'Current level', 'Change', 'Band', 'WPM', 'Comprehension %', 'Words mastered', 'Last active', 'Status']];
+    learners.forEach((l) => { const m = E.summary(l, now), v = (x) => (x == null ? '' : x);
+      rows.push([m.name, v(m.classId), m.language, v(m.baselineLevel), v(m.level), v(m.levelsGained), v(m.band), v(m.wordsPerMinute), v(m.comprehensionPct), m.wordsMastered, m.lastActive.slice(0, 10), m.statusText]); });
     return rows.map((r) => r.map((c) => '"' + String(c).replace(/"/g, '""') + '"').join(',')).join('\n');
   };
 

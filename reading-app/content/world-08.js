@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "History and remarkable people",
   passages: [
     {
-      id: "w08-a",
+      id: "w08-a", doodle: "bike",
       title: "Gogo's Bicycle",
       genre: "story",
       paragraphs: [
@@ -144,7 +144,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w08-b",
+      id: "w08-b", doodle: "crown",
       title: "The Kingdom on the Hill",
       genre: "info",
       paragraphs: [
@@ -287,7 +287,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w08-c",
+      id: "w08-c", doodle: "bone",
       title: "Mary Anning, Fossil Hunter",
       genre: "info",
       paragraphs: [

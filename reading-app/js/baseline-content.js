@@ -6,7 +6,8 @@
   const RP = (root.RP = root.RP || {});
   const v = (level, word, sentence, right, a, b, c) => ({ level: level, word: word, sentence: sentence, options: [right, a, b, c] });
 
-  RP.baseline = {
+  RP.baselines = RP.baselines || {};
+  RP.baseline = RP.baselines.en = {
     vocab: [
       v(3, 'happy', 'Lebo was happy when her friend came to play.', 'feeling good', 'feeling tired', 'feeling sick', 'feeling cold'),
       v(6, 'quick', 'Be quick, or we will miss the bus!', 'fast', 'quiet', 'kind', 'late'),

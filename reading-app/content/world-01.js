@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Home, family and everyday life",
   passages: [
     {
-      id: "w01-a",
+      id: "w01-a", doodle: "pot",
       title: "Soup for Supper",
       genre: "story",
       paragraphs: [
@@ -154,7 +154,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w01-b",
+      id: "w01-b", doodle: "drop",
       title: "Every Drop Counts",
       genre: "info",
       paragraphs: [
@@ -303,7 +303,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w01-c",
+      id: "w01-c", doodle: "house",
       title: "The Girl at the Gate",
       genre: "story",
       paragraphs: [

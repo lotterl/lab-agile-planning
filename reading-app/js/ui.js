@@ -6,14 +6,31 @@
 
   /* ---------- Storage (this device only; see README for the LMS/back-end plan) ---------- */
   const store = (RP.store = {
-    data: { learners: {}, current: null },
+    data: { learners: {}, current: null, uiLang: 'en' },
     load() { try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.learners) store.data = d; } catch (e) { /* first run */ } },
-    save() { try { localStorage.setItem(KEY, JSON.stringify(store.data)); } catch (e) { RP.toast('Could not save on this device.'); } },
+    save() { try { localStorage.setItem(KEY, JSON.stringify(store.data)); } catch (e) { RP.toast(RP.t('Could not save on this device.')); } },
     learners() { return Object.values(store.data.learners); },
     current() { return store.data.learners[store.data.current] || null; },
     put(l) { store.data.learners[l.id] = l; store.save(); return l; },
     remove(id) { delete store.data.learners[id]; if (store.data.current === id) store.data.current = null; store.save(); }
   });
+
+  /* ---------- Language: English strings are the keys; js/i18n-af.js holds the Afrikaans ---------- */
+  RP.I18N = RP.I18N || {};
+  RP.uiLang = 'en';
+  const t = (RP.t = function (str, vars) {
+    let out = (RP.uiLang !== 'en' && RP.I18N[RP.uiLang] && RP.I18N[RP.uiLang][str]) || str;
+    if (RP.uiLang !== 'en' && out === str && !/^[\W\d]*$/.test(str)) (RP._missing = RP._missing || new Set()).add(str); // untranslated strings, checked by the browser test
+    if (vars) Object.keys(vars).forEach((k) => { out = out.split('{' + k + '}').join(vars[k]); });
+    return out;
+  });
+  RP.useLang = function (lang) { // sets both the interface language and the reading content
+    RP.uiLang = RP.setLang(lang); document.documentElement.lang = RP.uiLang; return RP.uiLang;
+  };
+  RP.langToggle = function () {
+    const btn = (code, label) => RP.h('button.btn.small' + (RP.uiLang === code ? '.on' : ''), { type: 'button', 'aria-pressed': String(RP.uiLang === code), onclick: () => { store.data.uiLang = code; store.save(); RP.useLang(code); RP.render(); } }, label);
+    return RP.h('div.seg', { role: 'group', 'aria-label': 'Language / Taal' }, btn('en', 'English'), btn('af', 'Afrikaans'));
+  };
 
   /* ---------- DOM builder: h('div.card', {onclick}, child, ...) ---------- */
   const h = (RP.h = function (sel, attrs) {
@@ -48,22 +65,29 @@
     star: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.5l2.9 6.2 6.6.8-4.9 4.6 1.3 6.6L12 17.4 6.1 20.7l1.3-6.6L2.5 9.5l6.6-.8z"/></svg>'
   };
   RP.icon = (name) => h('span', { html: RP.icons[name], style: 'display:inline-flex' });
-  RP.stars = (n, big) => h('span.stars' + (big ? '.bigstars' : ''), { role: 'img', 'aria-label': n + ' of 3 stars' },
-    [1, 2, 3].map((i) => h('span' + (i > n ? '.off' : ''), { html: RP.icons.star, style: 'display:inline-flex' })));
+  RP.stars = (n, big) => h('span.stars' + (big ? '.bigstars' : ''), { role: 'img', 'aria-label': RP.t('{n} of 3 stars', { n: n }) },
+    [1, 2, 3].map((i) => h('span' + (i > n ? '.off' : ''), { html: RP.icons.star, style: 'display:inline-flex;--i:' + i })));
 
   RP.toast = function (msg) {
     const t = h('div.toast', { role: 'status' }, msg); document.body.append(t); setTimeout(() => t.remove(), 2600);
   };
 
   /* ---------- Read aloud (browser speech; silently unavailable where unsupported) ---------- */
-  RP.canSpeak = () => 'speechSynthesis' in window;
+  function voice() {
+    if (!('speechSynthesis' in window)) return null;
+    const vs = speechSynthesis.getVoices(), want = RP.uiLang === 'af' ? 'af' : 'en';
+    return vs.find((v) => v.lang.toLowerCase() === want + '-za') || vs.find((v) => v.lang.toLowerCase().slice(0, 2) === want) || null;
+  }
+  if ('speechSynthesis' in window) speechSynthesis.getVoices(); // warm the voice list
+  // Only offered when this device has a voice for the learner's language (Afrikaans voices are not on every device).
+  RP.canSpeak = () => !!voice();
   RP.speak = function (text) {
-    if (!RP.canSpeak()) return;
+    const v = voice(); if (!v) return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text); u.rate = 0.9; u.lang = 'en-ZA';
+    const u = new SpeechSynthesisUtterance(text); u.voice = v; u.lang = v.lang; u.rate = 0.9;
     speechSynthesis.speak(u);
   };
-  RP.listenBtn = (text, label) => RP.canSpeak() && h('button.btn.icon', { type: 'button', 'aria-label': label || 'Listen', title: label || 'Listen', onclick: () => RP.speak(text) }, RP.icon('sound'));
+  RP.listenBtn = (text, label) => RP.canSpeak() && h('button.btn.icon', { type: 'button', 'aria-label': label || t('Listen'), title: label || t('Listen'), onclick: () => RP.speak(text) }, RP.icon('sound'));
 
   /* ---------- Page chrome ---------- */
   RP.applyPrefs = function (l) {
@@ -74,9 +98,9 @@
   RP.textControls = function (l) {
     const cycle = { m: 'l', l: 'xl', xl: 'm' };
     return [
-      h('button.btn.small', { type: 'button', title: 'Change text size', onclick: () => { l.prefs.size = cycle[l.prefs.size] || 'm'; store.put(l); RP.applyPrefs(l); } }, RP.icon('text'), h('span.hide-s', 'Text size')),
-      h('button.btn.small', { type: 'button', 'aria-pressed': String(!!l.prefs.spacing), title: 'Extra spacing between letters and lines',
-        onclick: (e) => { l.prefs.spacing = !l.prefs.spacing; store.put(l); RP.applyPrefs(l); e.currentTarget.setAttribute('aria-pressed', String(l.prefs.spacing)); } }, 'Spacing')
+      h('button.btn.small', { type: 'button', title: t('Change text size'), onclick: () => { l.prefs.size = cycle[l.prefs.size] || 'm'; store.put(l); RP.applyPrefs(l); } }, RP.icon('text'), h('span.hide-s', t('Text size'))),
+      h('button.btn.small', { type: 'button', 'aria-pressed': String(!!l.prefs.spacing), title: t('Extra spacing between letters and lines'),
+        onclick: (e) => { l.prefs.spacing = !l.prefs.spacing; store.put(l); RP.applyPrefs(l); e.currentTarget.setAttribute('aria-pressed', String(l.prefs.spacing)); } }, t('Spacing'))
     ];
   };
   RP.top = function (right, homeHref) {
@@ -86,18 +110,22 @@
     const app = document.getElementById('app'); app.replaceChildren(top, h('main.wrap' + (narrow ? '.narrow' : ''), { id: 'main', tabindex: '-1' }, body));
     window.scrollTo(0, 0);
   };
-  RP.bar = (pct, label) => h('div.bar', { role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label || 'Progress' }, h('i', { style: 'width:' + pct + '%' }));
-  RP.stat = (value, label) => h('div.stat', h('b', value == null ? '–' : String(value)), h('span', label));
-  RP.ago = function (t, now) {
-    const d = Math.floor((now - t) / 86400000);
-    return d <= 0 ? 'Today' : d === 1 ? 'Yesterday' : d + ' days ago';
+  RP.bar = (pct, label) => h('div.bar', { role: 'progressbar', 'aria-valuenow': Math.round(pct), 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-label': label || t('Progress') }, h('i', { style: 'width:' + pct + '%' }));
+  RP.stat = function (value, label, suffix) { // numbers count up when they appear
+    const b = h('b', value == null ? '\u2013' : String(value) + (suffix || ''));
+    if (typeof value === 'number' && RP.countUp) RP.countUp(b, value, suffix);
+    return h('div.stat', b, h('span', label));
+  };
+  RP.ago = function (when, now) {
+    const d = Math.floor((now - when) / 86400000);
+    return d <= 0 ? t('Today') : d === 1 ? t('Yesterday') : t('{n} days ago', { n: d });
   };
 
   /* Multiple-choice block used everywhere. opts: {options, answer, onPick(text, isRight, btn), neutral} */
   RP.choices = function (o) {
     const btns = o.options.map((text, i) => h('button.opt', { type: 'button', 'data-i': i, onclick: (e) => o.onPick(text, text === o.answer, e.currentTarget, btns) },
       h('span.key', { 'aria-hidden': 'true' }, String(i + 1)), h('span', text)));
-    const box = h('div.options' + (o.one ? '.one' : ''), { role: 'group', 'aria-label': 'Answer choices' }, btns);
+    const box = h('div.options' + (o.one ? '.one' : ''), { role: 'group', 'aria-label': t('Answer choices') }, btns);
     box.btns = btns;
     return box;
   };
@@ -111,7 +139,7 @@
   RP.routes = {};
   RP.go = (hash) => { if (location.hash === hash) RP.render(); else location.hash = hash; };
   RP.render = function () {
-    if (RP.canSpeak()) speechSynthesis.cancel();
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
     const parts = (location.hash.replace(/^#\/?/, '') || 'welcome').split('/');
     (RP.routes[parts[0]] || RP.routes.welcome)(parts.slice(1));
     const m = document.getElementById('main'); if (m) m.focus({ preventScroll: true });

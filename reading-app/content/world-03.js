@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "School, friends and community",
   passages: [
     {
-      id: "w03-a",
+      id: "w03-a", doodle: "ball",
       title: "One More Player",
       genre: "story",
       paragraphs: [
@@ -144,7 +144,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w03-b",
+      id: "w03-b", doodle: "basket",
       title: "The Saturday Market",
       genre: "info",
       paragraphs: [
@@ -282,7 +282,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w03-c",
+      id: "w03-c", doodle: "book",
       title: "Saving the Library",
       genre: "story",
       paragraphs: [

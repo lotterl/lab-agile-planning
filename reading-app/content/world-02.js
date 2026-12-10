@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Animals and the outdoors nearby",
   passages: [
     {
-      id: "w02-a",
+      id: "w02-a", doodle: "bird",
       title: "The Clever Builder",
       genre: "story",
       paragraphs: [
@@ -154,7 +154,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w02-b",
+      id: "w02-b", doodle: "frog",
       title: "From Egg to Frog",
       genre: "info",
       paragraphs: [
@@ -304,7 +304,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w02-c",
+      id: "w02-c", doodle: "paw",
       title: "Footprints in the Mud",
       genre: "story",
       paragraphs: [

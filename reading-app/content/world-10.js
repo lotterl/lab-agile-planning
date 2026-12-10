@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Big ideas and debates",
   passages: [
     {
-      id: "w10-a",
+      id: "w10-a", doodle: "chat",
       title: "Arguing Against Yourself",
       genre: "story",
       paragraphs: [
@@ -147,7 +147,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w10-b",
+      id: "w10-b", doodle: "scale",
       title: "Equal or Fair?",
       genre: "info",
       paragraphs: [
@@ -290,7 +290,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w10-c",
+      id: "w10-c", doodle: "paw",
       title: "Should We Bring Back the Quagga?",
       genre: "info",
       paragraphs: [

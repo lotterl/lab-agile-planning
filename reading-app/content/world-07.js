@@ -4,7 +4,7 @@ RP.addWorld({
   topic: "Oceans and wild places",
   passages: [
     {
-      id: "w07-a",
+      id: "w07-a", doodle: "shell",
       title: "More Than a Puddle",
       genre: "story",
       paragraphs: [
@@ -146,7 +146,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w07-b",
+      id: "w07-b", doodle: "fish",
       title: "Builders of the Reef",
       genre: "info",
       paragraphs: [
@@ -286,7 +286,7 @@ RP.addWorld({
       ]
     },
     {
-      id: "w07-c",
+      id: "w07-c", doodle: "wave",
       title: "The Sardine Run",
       genre: "info",
       paragraphs: [
